@@ -1,5 +1,3 @@
-**Version 2.1.0:** See the [release page](https://github.com/erfan-tahvilian/PredatorVPN/releases/tag/v2.1.0) for published downloads. [Previous versions](https://github.com/erfan-tahvilian/PredatorVPN/releases) remain independently available.
-
 <p align="center"><strong>English</strong> &nbsp; | &nbsp; <a href="README.fa.md">فارسی</a> &nbsp; | &nbsp; <a href="README.ja.md">日本語</a></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-light.png"><img src="assets/logo.png" width="152" alt="Predator VPN logo"></picture></p>
