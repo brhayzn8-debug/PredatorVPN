@@ -1,0 +1,65 @@
+name: Android API24 build (personal)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require qualified WARP for every release architecture
+        run: node -e "require('./src/lib/warp-qualification.cjs').assertReleaseQualification(require('./licenses/aether-engine.lock.json'))"
+      - name: Stage all four qualified Android WARP helpers
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+            python scripts/fetch-warp-candidate.py "android-$abi" --qualified
+          done
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.9'
+          cache: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Install SDK and NDK
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          set -o pipefail
+          sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;28.0.13004108'
+      - name: Build native library (API 24)
+        working-directory: android/core
+        run: |
+          go mod tidy
+          go install github.com/sagernet/gomobile/cmd/gomobile
+          go install github.com/sagernet/gomobile/cmd/gobind
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
+          gomobile init
+          mkdir -p ../app/libs
+          gomobile bind -v -target android -androidapi 24 -javapkg=com.foxvpn.nativebridge -libname=foxvpn -trimpath -tags with_gvisor,with_clash_api,with_conntrack,with_utls -ldflags '-X github.com/sagernet/sing-box/constant.Version=1.12.0 -s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384' -o ../app/libs/foxvpn.aar ./mobile github.com/sagernet/sing-box/experimental/libbox
+      - name: Prepare interface and notices
+        run: |
+          node scripts/prepare-android.cjs
+          node scripts/android-notices.cjs
+      - name: Build release APKs
+        working-directory: android
+        run: ./gradlew :app:assembleRelease --stacktrace
+      - name: Sign APKs with a personal key
+        run: |
+          keytool -genkeypair -keystore my.jks -alias my -keyalg RSA -keysize 2048 -validity 10000 -storepass changeit -keypass changeit -dname "CN=Personal"
+          mkdir -p out
+          for f in android/app/build/outputs/apk/release/*.apk; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks my.jks --ks-pass pass:changeit --out "out/$(basename "$f" | sed 's/-unsigned//')" "$f"
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PredatorVPN-API24-APKs
+          path: out/*.apk
