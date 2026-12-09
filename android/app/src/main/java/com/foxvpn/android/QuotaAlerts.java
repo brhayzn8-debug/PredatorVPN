@@ -45,11 +45,13 @@ final class QuotaAlerts {
         try{
             NotificationManager manager=context.getSystemService(NotificationManager.class);
             if(manager==null||!manager.areNotificationsEnabled())return;
-            manager.createNotificationChannel(new NotificationChannel(CHANNEL,FoxApp.message(context,"Account allowance"),NotificationManager.IMPORTANCE_DEFAULT));
-            if(manager.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)return;
+            if(android.os.Build.VERSION.SDK_INT>=26){
+                manager.createNotificationChannel(new NotificationChannel(CHANNEL,FoxApp.message(context,"Account allowance"),NotificationManager.IMPORTANCE_DEFAULT));
+                if(manager.getNotificationChannel(CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE)return;
+            }
             String message=observe(state,System.currentTimeMillis());if(message==null)return;message=NativeMessages.translate(FoxApp.language(state),message);
             PendingIntent open=PendingIntent.getActivity(context,9,new Intent(context,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-            manager.notify(29,new Notification.Builder(context,CHANNEL).setSmallIcon(R.drawable.ic_fox_tile).setContentTitle("Predator VPN")
+            manager.notify(29,(android.os.Build.VERSION.SDK_INT>=26?new Notification.Builder(context,CHANNEL):new Notification.Builder(context)).setSmallIcon(R.drawable.ic_fox_tile).setContentTitle("Predator VPN")
                 .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message)).setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setContentIntent(open).setAutoCancel(true).build());
         }catch(Exception ignored){/* Never interrupt the VPN for a notification. */}

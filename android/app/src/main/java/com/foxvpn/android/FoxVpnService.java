@@ -61,7 +61,7 @@ public class FoxVpnService extends VpnService implements PlatformInterface {
     public static void connect(Context context){
         FoxApp app=(FoxApp)context.getApplicationContext();
         if(!app.canStartVpn())return;
-        context.startForegroundService(new Intent(context,FoxVpnService.class).setAction("connect"));
+        Intent start=new Intent(context,FoxVpnService.class).setAction("connect");if(Build.VERSION.SDK_INT>=26)context.startForegroundService(start);else context.startService(start);
     }
     boolean isStopping(){return stopping;}
     private boolean ownsAttempt(){return ManagedVpnPolicy.ownsAttempt(app().vpn==this,stopping);}
@@ -70,7 +70,7 @@ public class FoxVpnService extends VpnService implements PlatformInterface {
     private void disconnectOwned(){if(app().vpn==this&&app().backend!=null)app().backend.disconnect();}
     @Override public void onCreate(){
         super.onCreate();app().vpn=this;lifecycle("service_created");app().main.postDelayed(notificationTick,1000);
-        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,FoxApp.message(this,"VPN connection"),NotificationManager.IMPORTANCE_LOW));
+        if(Build.VERSION.SDK_INT>=26)getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,FoxApp.message(this,"VPN connection"),NotificationManager.IMPORTANCE_LOW));
     }
     boolean managed(){
         if(Build.VERSION.SDK_INT>=29)return isAlwaysOn();
@@ -271,7 +271,8 @@ public class FoxVpnService extends VpnService implements PlatformInterface {
         long started=app().state.optLong("startedAt",0);
         String stats=ConnectionStats.summary(app().state.optLong("down"),app().state.optLong("up"));
         String detail=FoxApp.message(this,"Downloaded: {amount}","amount",ConnectionStats.bytes(app().state.optLong("down")))+"\n"+FoxApp.message(this,"Uploaded: {amount}","amount",ConnectionStats.bytes(app().state.optLong("up")));
-        return new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_fox_tile).setContentTitle("Predator VPN")
+        Notification.Builder nb=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this).setPriority(Notification.PRIORITY_LOW);
+        return nb.setSmallIcon(R.drawable.ic_fox_tile).setContentTitle("Predator VPN")
             .setContentText(connected?stats:text).setSubText(connected?text:null)
             .setStyle(new Notification.BigTextStyle().bigText(connected?detail:text))
             .setWhen(connected?started:0).setShowWhen(connected&&started>0).setUsesChronometer(connected&&started>0)

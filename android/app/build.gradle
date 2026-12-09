@@ -20,7 +20,7 @@ android {
     buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'com.foxvpn.android'
-        minSdk 26
+        minSdk 24
         targetSdk 36
         versionCode foxVersionParts[0] * 1000000 + foxVersionParts[1] * 1000 + foxVersionParts[2]
         versionName foxVersion

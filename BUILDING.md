@@ -113,7 +113,7 @@ go install github.com/sagernet/gomobile/cmd/gobind
 export PATH="$(go env GOPATH)/bin:$PATH"
 gomobile init
 mkdir -p ../app/libs
-gomobile bind -target android -androidapi 26 -javapkg=com.foxvpn.nativebridge -libname=foxvpn -trimpath -tags with_gvisor,with_clash_api,with_conntrack -ldflags '-X github.com/sagernet/sing-box/constant.Version=1.12.0 -s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384' -o ../app/libs/foxvpn.aar ./mobile github.com/sagernet/sing-box/experimental/libbox
+gomobile bind -target android -androidapi 24 -javapkg=com.foxvpn.nativebridge -libname=foxvpn -trimpath -tags with_gvisor,with_clash_api,with_conntrack -ldflags '-X github.com/sagernet/sing-box/constant.Version=1.12.0 -s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384' -o ../app/libs/foxvpn.aar ./mobile github.com/sagernet/sing-box/experimental/libbox
 cd ../..
 node scripts/prepare-android.cjs
 node scripts/android-notices.cjs
