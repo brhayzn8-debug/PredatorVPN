@@ -257,7 +257,7 @@ public final class MainActivity extends Activity {
         if(!"disconnected".equals(app().connection()))return;
         android.view.ContextThemeWrapper context=dialogContext();
         new AppPicker(context,getPackageName(),app().state.optJSONObject("settings").optJSONArray("excludedApps"),"include".equals(app().state.optJSONObject("settings").optString("splitMode")),selected -> {
-            web.evaluateJavascript("(()=>{const field=document.getElementById('excludedApps');field.value="+JSONObject.quote(String.join("\n",selected))+";field.dispatchEvent(new Event('change',{bubbles:true}));})()",null);
+            web.evaluateJavascript("(()=>{const field=document.getElementById('excludedApps');field.value="+JSONObject.quote(android.text.TextUtils.join("\n",selected))+";field.dispatchEvent(new Event('change',{bubbles:true}));})()",null);
         }).show();
     }
 }

@@ -55,15 +55,19 @@ public final class FoxApp extends Application implements Host {
             @Override public void onLinkPropertiesChanged(Network value,LinkProperties links) { refreshPhysicalNetwork(null); }
             @Override public void onLost(Network value) { refreshPhysicalNetwork(value); }
         };
-        connectivity.registerNetworkCallback(new NetworkRequest.Builder()
+        NetworkRequest physicalRequest=new NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build(), changes, main);
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build();
+        if(Build.VERSION.SDK_INT>=26)connectivity.registerNetworkCallback(physicalRequest, changes, main);
+        else connectivity.registerNetworkCallback(physicalRequest, changes);
         // Default changes can occur while both physical networks remain available.
-        connectivity.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback(){
+        ConnectivityManager.NetworkCallback defaultChanges=new ConnectivityManager.NetworkCallback(){
             @Override public void onAvailable(Network value){refreshPhysicalNetwork(null);}
             @Override public void onLost(Network value){refreshPhysicalNetwork(null);}
             @Override public void onCapabilitiesChanged(Network value,NetworkCapabilities caps){refreshPhysicalNetwork(null);}
-        },main);
+        };
+        if(Build.VERSION.SDK_INT>=26)connectivity.registerDefaultNetworkCallback(defaultChanges, main);
+        else connectivity.registerDefaultNetworkCallback(defaultChanges);
         try {
             certificates = loadCertificates();
             SetupOptions options = new SetupOptions();
@@ -93,6 +97,7 @@ public final class FoxApp extends Application implements Host {
     // the default, retain a usable validated physical network rather than
     // switching to whichever callback happens to arrive last.
     private void refreshPhysicalNetwork(Network excluded){
+        if(Looper.myLooper()!=Looper.getMainLooper()){main.post(()->refreshPhysicalNetwork(excluded));return;}
         Network active=connectivity.getActiveNetwork(),chosen=null;
         if(physicalCandidate(active,excluded))chosen=active;
         else{
